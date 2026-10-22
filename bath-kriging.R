@@ -71,7 +71,8 @@ cat("Step 3: Performing kriging interpolation...\n")
 #    This describes the spatial autocorrelation of the data.
 #    The formula "*~1" indicates ordinary kriging.
 # Note: "r5_clipped" is a hard-coded entry, "rasterToPoints" names the
-#   data.frame column after the tif's basename (I think)
+#   data.frame column after the tif's basename (I think).
+# THIS TAKES A LONG TIME
 vgm_sample <- variogram(r5_clipped ~ 1, data = known_points)
 
 # b. Fit a theoretical variogram model to the sample variogram
@@ -82,9 +83,12 @@ vgm_fit <- fit.variogram(vgm_sample, model = vgm("Sph"))
 # c. Perform the kriging prediction
 #    This uses the fitted variogram model and the known data to predict values
 #    at the locations where the data was set to NA.
-krige_result <- krige(formula = layer ~ 1,
+# THIS ALSO TAKES A LOOONG TIME!
+krige_result <- krige(formula = r5_clipped ~ 1,
                       locations = known_points,
                       newdata = na_locations,
+                      nmax = 40,
+                      nmin = 5,
                       model = vgm_fit)
 
 # --- 6. Create and Write the New Terrain File ---
@@ -109,4 +113,14 @@ cat("Interpolated terrain file saved to:", output_terrain_file, "\n")
 # plot(terrain_raster, main="Original Terrain")
 # plot(terrain_with_na, main="Terrain with NA Values")
 # plot(interpolated_raster, main="Final Interpolated Terrain")
+library(rgl)
+xyz <- rasterToPoints(terrain_raster) %>%
+  as.data.frame() 
+xyz <- xyz[xyz$r5_clipped < 360,]
 
+xyz_interp <- rasterToPoints(interpolated_raster) %>%
+  as.data.frame() 
+xyz_interp <- xyz_interp[xyz_interp$r5_clipped < 360,]
+
+plot3d(xyz, col = "red")
+plot3d(xyz_interp, add=T)
